@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Song List Tracker</title>
+    <style>
+        :root {
+            --primary-color: #007aff;
+            --bg-color: #f5f5f7;
+            --card-bg: #ffffff;
+            --text-color: #1d1d1f;
+            --border-color: #d2d2d7;
+            --success-color: #34c759;
+            --error-color: #ff3b30;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .field-wrapper {
+            position: relative;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* iOS Switch Styles */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 2px;
+            cursor: pointer;
+        }
+
+        .switch-label {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 51px;
+            height: 31px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e9e9eb;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 27px;
+            width: 27px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+
+        input:checked + .slider {
+            background-color: var(--success-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        button#add-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin-top: 5px;
+        }
+
+        button#add-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Autocomplete styles */
+        .autocomplete-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            z-index: 10;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .autocomplete-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .autocomplete-item:hover {
+            background-color: #f0f7ff;
+        }
+
+        /* List styles */
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+            border-top: 1px solid var(--border-color);
+        }
+
+        li {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .song-info {
+            flex-grow: 1;
+        }
+
+        .song-info b {
+            display: block;
+            font-size: 1.1em;
+        }
+
+        .song-info span {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .list-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-tag {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            background: #e9e9eb;
+            color: #8e8e93;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-tag.guessed {
+            background: #e8f5e9;
+            color: var(--success-color);
+        }
+
+        .delete-btn {
+            background: #f2f2f7;
+            color: #8e8e93;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #ff3b301a;
+            color: var(--error-color);
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-outline {
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-save {
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+
+        .btn-save:hover {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-clear {
+            border-color: var(--error-color);
+            color: var(--error-color);
+        }
+
+        .btn-clear:hover {
+            background: var(--error-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Song List</h1>
+
+    <div class="input-group">
+        <div class="field-wrapper">
+            <input type="text" id="artist-input" placeholder="Artist Name" autocomplete="off">
+            <div id="artist-autocomplete-list" class="autocomplete-results"></div>
+        </div>
+        
+        <div class="field-wrapper">
+            <input type="text" id="song-input" placeholder="Song Name" autocomplete="off">
+            <div id="song-autocomplete-list" class="autocomplete-results"></div>
+        </div>
+
+        <label class="switch-container">
+            <span class="switch-label">Guessed</span>
+            <div class="switch">
+                <input type="checkbox" id="guessed-switch">
+                <span class="slider"></span>
+            </div>
+        </label>
+
+        <button id="add-btn">Add to List</button>
+    </div>
+
+    <ul id="song-list"></ul>
+
+    <div class="footer">
+        <button class="btn-outline btn-save" id="save-btn">Export to JSON</button>
+        <button class="btn-outline btn-clear" id="clear-btn">Clear All</button>
+    </div>
+</div>
+
+<script>
+    const artistInput = document.getElementById('artist-input');
+    const songInput = document.getElementById('song-input');
+    const guessedSwitch = document.getElementById('guessed-switch');
+    const addBtn = document.getElementById('add-btn');
+    const songListElement = document.getElementById('song-list');
+    const clearBtn = document.getElementById('clear-btn');
+    const saveBtn = document.getElementById('save-btn');
+    const artistAutocomplete = document.getElementById('artist-autocomplete-list');
+    const songAutocomplete = document.getElementById('song-autocomplete-list');
+
+    let savedSongs = JSON.parse(localStorage.getItem('myMusicList')) || [];
+    let debounceTimer;
+
+    // Initialize display
+    renderList();
+
+    // --- Artist Autocomplete Logic ---
+
+    artistInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const artistQuery = artistInput.value.trim();
+
+        if (artistQuery.length < 2) {
+            hideAutocomplete(artistAutocomplete);
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetchArtists(artistQuery);
+        }, 500);
+    });
+
+    async function fetchArtists(query) {
+        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=musicArtist&limit=5`;
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            displayArtistResults(data.results);
+        } catch (error) {
+            console.error('Error fetching artists:', error);
+        }
+    }
+
+    function displayArtistResults(results) {
+        artistAutocomplete.innerHTML = '';
+        if (results.length === 0) {
+            hideAutocomplete(artistAutocomplete);
+            return;
+        }
+
+        results.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'autocomplete-item';
+            div.textContent = item.artistName;
+            div.addEventListener('click', () => {
+                artistInput.value = item.artistName;
+                hideAutocomplete(artistAutocomplete);
+                songInput.focus();
+            });
+            artistAutocomplete.appendChild(div);
+        });
+
+        artistAutocomplete.style.display = 'block';
+    }
+
+    // --- Song Autocomplete Logic ---
+
+    songInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const artist = artistInput.value.trim();
+        const songQuery = songInput.value.trim();
+
+        if (!artist || !songQuery) {
+            hideAutocomplete(songAutocomplete);
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetchSongs(artist, songQuery);
+        }, 500);
+    });
+
+    async function fetchSongs(artist, song) {
+        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(artist + ' ' + song)}&entity=song&limit=5`;
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            displaySongResults(data.results);
+        } catch (error) {
+            console.error('Error fetching songs:', error);
+        }
+    }
+
+    function displaySongResults(results) {
+        songAutocomplete.innerHTML = '';
+        if (results.length === 0) {
+            hideAutocomplete(songAutocomplete);
+            return;
+        }
+
+        results.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'autocomplete-item';
+            div.textContent = `${item.trackName}`;
+            div.addEventListener('click', () => {
+                songInput.value = item.trackName;
+                hideAutocomplete(songAutocomplete);
+            });
+            songAutocomplete.appendChild(div);
+        });
+
+        songAutocomplete.style.display = 'block';
+    }
+
+    // --- Helpers ---
+
+    function hideAutocomplete(container) {
+        if (container) {
+            container.style.display = 'none';
+        } else {
+            artistAutocomplete.style.display = 'none';
+            songAutocomplete.style.display = 'none';
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        if (e.target !== artistInput) hideAutocomplete(artistAutocomplete);
+        if (e.target !== songInput) hideAutocomplete(songAutocomplete);
+    });
+
+    // --- List Management ---
+
+    addBtn.addEventListener('click', () => {
+        const artist = artistInput.value.trim();
+        const song = songInput.value.trim();
+        const guessed = guessedSwitch.checked;
+
+        if (artist && song) {
+            // Using timestamp as a simple unique identifier for deletion
+            const newEntry = { artist, song, guessed, timestamp: Date.now() };
+            savedSongs.push(newEntry);
+            saveAndRender();
+            
+            // Reset inputs
+            artistInput.value = '';
+            songInput.value = '';
+            guessedSwitch.checked = false;
+        }
+    });
+
+    function deleteEntry(timestamp) {
+        savedSongs = savedSongs.filter(item => item.timestamp !== timestamp);
+        saveAndRender();
+    }
+
+    clearBtn.addEventListener('click', () => {
+        if (savedSongs.length > 0) {
+            savedSongs = [];
+            saveAndRender();
+        }
+    });
+
+    // --- Export Logic ---
+
+    saveBtn.addEventListener('click', () => {
+        if (savedSongs.length === 0) {
+            return;
+        }
+
+        // Clean internal timestamp before export
+        const cleanList = savedSongs.map(({timestamp, ...rest}) => rest);
+        const dataStr = JSON.stringify(cleanList, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        
+        const url = URL.createObjectURL(dataBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `music-list-${new Date().toISOString().slice(0, 10)}.json`;
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    });
+
+    function saveAndRender() {
+        localStorage.setItem('myMusicList', JSON.stringify(savedSongs));
+        renderList();
+    }
+
+    function renderList() {
+        songListElement.innerHTML = '';
+        savedSongs.forEach(item => {
+            const li = document.createElement('li');
+            const statusClass = item.guessed ? 'guessed' : '';
+            const statusText = item.guessed ? 'Guessed' : 'Not Guessed';
+            
+            li.innerHTML = `
+                <div class="song-info">
+                    <b>${item.song}</b>
+                    <span>${item.artist}</span>
+                </div>
+                <div class="list-actions">
+                    <div class="status-tag ${statusClass}">${statusText}</div>
+                    <button class="delete-btn" title="Delete entry">&times;</button>
+                </div>
+            `;
+            
+            // Add event listener to the delete button
+            const deleteBtn = li.querySelector('.delete-btn');
+            deleteBtn.onclick = () => deleteEntry(item.timestamp);
+            
+            songListElement.appendChild(li);
+        });
+        
+        saveBtn.style.opacity = savedSongs.length === 0 ? '0.5' : '1';
+        saveBtn.style.pointerEvents = savedSongs.length === 0 ? 'none' : 'auto';
+    }
+</script>
+
+</body>
+</html>

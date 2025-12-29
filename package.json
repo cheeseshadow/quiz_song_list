@@ -1,0 +1,12 @@
+{
+  "name": "quiz_list",
+  "version": "1.0.0",
+  "description": "This is a tool for tracking guessed songs in a music quiz, I guess. It has an export button so you can save your data before the inevitable heat death of the universe. It’s fine, whatever.",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.html",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
