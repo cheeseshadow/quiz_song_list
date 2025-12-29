@@ -19,3 +19,7 @@ Open index.html.
 Type stuff.
 
 Leave me alone.
+
+## Pages link
+
+It's here: https://cheeseshadow.github.io/quiz_song_list/
