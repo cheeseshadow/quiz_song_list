@@ -171,21 +171,37 @@
             background-color: #f0f7ff;
         }
 
-        /* List styles */
-        ul {
-            list-style: none;
-            padding: 0;
+        /* List and Grouping styles */
+        #song-list {
             margin: 20px 0;
             border-top: 1px solid var(--border-color);
         }
 
+        .date-header {
+            background-color: #f2f2f7;
+            padding: 8px 15px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #8e8e93;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
         li {
-            padding: 15px 0;
+            padding: 15px;
             border-bottom: 1px solid #eee;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 10px;
+            background: white;
         }
 
         .song-info {
@@ -200,6 +216,13 @@
         .song-info span {
             color: #666;
             font-size: 0.9em;
+            display: block;
+        }
+
+        .song-info .timestamp-label {
+            font-size: 0.75em;
+            color: #999;
+            margin-top: 2px;
         }
 
         .list-actions {
@@ -311,7 +334,7 @@
         <button id="add-btn">Add to List</button>
     </div>
 
-    <ul id="song-list"></ul>
+    <div id="song-list"></div>
 
     <div class="footer">
         <button class="btn-outline btn-save" id="save-btn">Export to JSON</button>
@@ -324,7 +347,7 @@
     const songInput = document.getElementById('song-input');
     const guessedSwitch = document.getElementById('guessed-switch');
     const addBtn = document.getElementById('add-btn');
-    const songListElement = document.getElementById('song-list');
+    const songListContainer = document.getElementById('song-list');
     const clearBtn = document.getElementById('clear-btn');
     const saveBtn = document.getElementById('save-btn');
     const artistAutocomplete = document.getElementById('artist-autocomplete-list');
@@ -460,8 +483,19 @@
         const guessed = guessedSwitch.checked;
 
         if (artist && song) {
-            // Using timestamp as a simple unique identifier for deletion
-            const newEntry = { artist, song, guessed, timestamp: Date.now() };
+            const now = new Date();
+            const createdAt = now.toLocaleString(); 
+            const dateKey = now.toLocaleDateString(); // Used for grouping
+            
+            const newEntry = { 
+                artist, 
+                song, 
+                guessed, 
+                createdAt,
+                dateKey,
+                timestamp: now.getTime() 
+            };
+            
             savedSongs.push(newEntry);
             saveAndRender();
             
@@ -491,8 +525,8 @@
             return;
         }
 
-        // Clean internal timestamp before export
-        const cleanList = savedSongs.map(({timestamp, ...rest}) => rest);
+        // Clean internal helper fields before export
+        const cleanList = savedSongs.map(({dateKey, ...rest}) => rest);
         const dataStr = JSON.stringify(cleanList, null, 2);
         const dataBlob = new Blob([dataStr], { type: 'application/json' });
         
@@ -513,28 +547,57 @@
     }
 
     function renderList() {
-        songListElement.innerHTML = '';
-        savedSongs.forEach(item => {
-            const li = document.createElement('li');
-            const statusClass = item.guessed ? 'guessed' : '';
-            const statusText = item.guessed ? 'Guessed' : 'Not Guessed';
+        songListContainer.innerHTML = '';
+        
+        // Group songs by dateKey
+        const grouped = savedSongs.reduce((acc, song) => {
+            const key = song.dateKey || new Date(song.timestamp).toLocaleDateString();
+            if (!acc[key]) acc[key] = [];
+            acc[key].push(song);
+            return acc;
+        }, {});
+
+        // Sort dates descending (newest day first)
+        const sortedDates = Object.keys(grouped).sort((a, b) => {
+            return new Date(b) - new Date(a);
+        });
+
+        sortedDates.forEach(date => {
+            // Add Date Header
+            const header = document.createElement('div');
+            header.className = 'date-header';
+            header.textContent = date;
+            songListContainer.appendChild(header);
+
+            const ul = document.createElement('ul');
             
-            li.innerHTML = `
-                <div class="song-info">
-                    <b>${item.song}</b>
-                    <span>${item.artist}</span>
-                </div>
-                <div class="list-actions">
-                    <div class="status-tag ${statusClass}">${statusText}</div>
-                    <button class="delete-btn" title="Delete entry">&times;</button>
-                </div>
-            `;
-            
-            // Add event listener to the delete button
-            const deleteBtn = li.querySelector('.delete-btn');
-            deleteBtn.onclick = () => deleteEntry(item.timestamp);
-            
-            songListElement.appendChild(li);
+            // Sort songs within the day (newest first)
+            const songsInDay = grouped[date].sort((a, b) => b.timestamp - a.timestamp);
+
+            songsInDay.forEach(item => {
+                const li = document.createElement('li');
+                const statusClass = item.guessed ? 'guessed' : '';
+                const statusText = item.guessed ? 'Guessed' : 'Not Guessed';
+                
+                li.innerHTML = `
+                    <div class="song-info">
+                        <b>${item.song}</b>
+                        <span>${item.artist}</span>
+                        <div class="timestamp-label">Time: ${new Date(item.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                    </div>
+                    <div class="list-actions">
+                        <div class="status-tag ${statusClass}">${statusText}</div>
+                        <button class="delete-btn" title="Delete entry">&times;</button>
+                    </div>
+                `;
+                
+                const deleteBtn = li.querySelector('.delete-btn');
+                deleteBtn.onclick = () => deleteEntry(item.timestamp);
+                
+                ul.appendChild(li);
+            });
+
+            songListContainer.appendChild(ul);
         });
         
         saveBtn.style.opacity = savedSongs.length === 0 ? '0.5' : '1';
